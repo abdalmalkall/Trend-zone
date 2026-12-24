@@ -462,7 +462,7 @@ try {
   await click("حفظ الإعدادات");
   await see("تم الحفظ");
   await go("/shipping");
-  await see("المحتوى قيد الإعداد");
+  await see("التوصيل");
   await go("/admin");
   await page.locator(".tiles").waitFor();
   await page.locator(".workspace>aside").getByText("العملاء").click();

@@ -101,6 +101,7 @@ const settingsFields = {
   returns: "الاستبدال والاسترجاع",
   privacy: "الخصوصية",
   terms: "الشروط",
+  faq: "الأسئلة الشائعة (JSON)",
 };
 export function Settings({ section, categories, refresh }) {
   const { settings: s, toast, reload } = useStore();
@@ -123,12 +124,16 @@ export function Settings({ section, categories, refresh }) {
             ]),
           ],
         });
-      } else
+      } else {
+        if (Object.prototype.hasOwnProperty.call(data, "faq")) {
+          try { data.faq = data.faq ? JSON.parse(data.faq) : []; } catch { toast("صيغة الأسئلة الشائعة غير صالحة (JSON)"); return; }
+        }
         await api.put("/admin/settings", {
           ...s,
           ...data,
           ...(banners ? { banners: urls } : { logo }),
         });
+      }
       reload();
       refresh();
       toast("تم الحفظ");
@@ -181,6 +186,8 @@ export function Settings({ section, categories, refresh }) {
                   "contact",
                 ].includes(k) ? (
                 <textarea name={k} defaultValue={s[k]} />
+              ) : k === "faq" ? (
+                <textarea name={k} defaultValue={JSON.stringify(s.faq || [], null, 2)} placeholder='[{"q":"سؤال","a":"جواب"}]' />
               ) : (
                 <input
                   name={k}
@@ -316,6 +323,63 @@ function Editor({ row = {}, section, save, open }) {
     </form>
   );
 }
+export function Messages() {
+  const [filter, setFilter] = useState("NEW");
+  const [detail, setDetail] = useState(null);
+  const { toast } = useStore();
+  const state = useLoad((signal) => api.get("/admin/messages", { signal }).then((r) => r.data), []);
+  const labels = { NEW: "جديد", READ: "مقروء", REPLIED: "تم الرد", CLOSED: "مؤرشف" };
+  async function mark(id, st) {
+    try { await api.patch("/admin/messages/" + id, { state: st }); toast("تم التحديث"); state.retry(); if (detail?.id===id) setDetail({...detail,state:st}); }
+    catch (e) { toast(message(e)); }
+  }
+  return (
+    <Result state={state}>
+      {(rows) => {
+        const list = rows.filter((r) => filter === "ALL" ? true : r.state === filter);
+        return (
+          <div className="space-y-4">
+            <div className="flex gap-2 flex-wrap">
+              {[["NEW","جديد"],["READ","مقروء"],["CLOSED","مؤرشف"],["ALL","الكل"]].map(([k,l]) => (
+                <button key={k} className={"px-4 py-2 rounded-full border " + (filter===k?"bg-stone-900 text-white border-stone-900":"border-stone-300")} onClick={()=>setFilter(k)}>{l}</button>
+              ))}
+            </div>
+            {!list.length && <p className="p-5">لا توجد رسائل في هذا التصنيف</p>}
+            <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start">
+              <div className="space-y-3">
+                {list.map((m) => (
+                  <button key={m.id} onClick={()=>{ setDetail(m); if(m.state==="NEW") mark(m.id,"READ"); }} className={"w-full text-right panel space-y-1 " + (detail?.id===m.id?"ring-2 ring-stone-900":"") }>
+                    <div className="flex justify-between gap-2"><b>{m.subject}</b><span className="text-xs text-stone-500">{labels[m.state]||m.state}</span></div>
+                    <div className="text-sm text-stone-600">{m.name} · {m.email}</div>
+                    <div className="text-xs text-stone-500">{new Date(m.createdAt).toLocaleString("ar-JO")}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="panel min-h-40">
+                {detail ? (
+                  <div className="space-y-3">
+                    <div className="flex justify-between gap-2 items-start"><h3 className="text-lg font-semibold">{detail.subject}</h3><span className="text-sm">{labels[detail.state]||detail.state}</span></div>
+                    <p><b>الاسم:</b> {detail.name}</p>
+                    <p><b>البريد:</b> <a className="underline" href={"mailto:"+detail.email}>{detail.email}</a></p>
+                    {detail.phone && <p><b>الهاتف:</b> {detail.phone}</p>}
+                    {detail.orderNumber && <p><b>رقم الطلب:</b> #{detail.orderNumber}</p>}
+                    <p className="whitespace-pre-line leading-7 border-t border-stone-200 pt-3">{detail.body}</p>
+                    <div className="flex gap-2 flex-wrap pt-2">
+                      <a className="btn inline-flex" href={`mailto:${detail.email}?subject=${encodeURIComponent("رد: "+detail.subject)}`}>رد بالبريد</a>
+                      {detail.state !== "CLOSED" && <button className="border border-stone-300 px-4 py-2 rounded-lg" onClick={()=>mark(detail.id,"CLOSED")}>إغلاق</button>}
+                      {detail.state === "CLOSED" && <button className="border border-stone-300 px-4 py-2 rounded-lg" onClick={()=>mark(detail.id,"READ")}>إعادة فتح</button>}
+                    </div>
+                  </div>
+                ) : <p className="text-stone-500">اختر رسالة لعرض التفاصيل.</p>}
+              </div>
+            </div>
+          </div>
+        );
+      }}
+    </Result>
+  );
+}
+
 export function Records({ section }) {
   const [detail, open] = useState(null);
   const [q, type] = useState(""),

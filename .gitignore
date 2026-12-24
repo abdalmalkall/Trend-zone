@@ -14,3 +14,14 @@ coverage/
 backups/
 .DS_Store
 server/uploads/
+server/.env
+client/.env
+.env
+*.sqlite
+*.sqlite3
+uploads/
+server/prisma/*.db
+server/prisma/*.db-*
+npm-debug.log*
+playwright-report/
+test-results/

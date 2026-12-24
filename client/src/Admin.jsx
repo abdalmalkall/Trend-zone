@@ -5,7 +5,7 @@ import { Banner, Photo, Result } from "./ui";
 import { labels, Orders } from "./Account";
 
 import { Media } from "./Media";
-import { Stats, Settings, Records } from "./Dashboard";
+import { Stats, Settings, Records, Messages } from "./Dashboard";
 const tabs = {
   overview: "نظرة عامة",
   products: "المنتجات",
@@ -14,6 +14,7 @@ const tabs = {
   inventory: "المخزون",
   orders: "إدارة الطلبات",
   customers: "العملاء",
+  messages: "رسائل التواصل",
   coupons: "الكوبونات",
   zones: "التوصيل",
   banners: "الحملات",
@@ -67,6 +68,8 @@ export default function Admin({ refresh, categories }) {
           <Products mode={tab} refresh={update} categories={all} />
         ) : tab === "orders" ? (
           <Orders admin onChange={update} />
+        ) : tab === "messages" ? (
+          <Messages />
         ) : ["categories", "settings", "banners"].includes(tab) ? (
           <Settings key={tab} section={tab} categories={all} refresh={update} />
         ) : (

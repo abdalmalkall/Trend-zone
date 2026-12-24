@@ -104,11 +104,15 @@ export async function googleSession({ uid, email: raw, name, picture }) {
   const email = field(254).email().toLowerCase().parse(raw);
   let user = await db.user.findUnique({ where: { firebaseUid: uid }, select });
   if (!user) {
-    if (await db.user.findUnique({ where: { email }, select: { id: true } }))
+    const existing = await db.user.findUnique({ where: { email }, select: { id: true, role: true } });
+    if (existing) {
+      if (existing.role === "ADMIN")
+        throw new HttpError(409, "لا يمكن ربط حساب المدير بتسجيل Google");
       throw new HttpError(
         409,
         "البريد مرتبط بحساب قائم، استخدم طريقة الدخول الأصلية",
       );
+    }
     user = await db.user.create({
       data: {
         email,
@@ -120,5 +124,7 @@ export async function googleSession({ uid, email: raw, name, picture }) {
       select,
     });
   }
+  if (user.role === "ADMIN" && user.authProvider !== "GOOGLE")
+    throw new HttpError(403, "لا يمكن استخدام Google لحساب المدير");
   return session(user);
 }

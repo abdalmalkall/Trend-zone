@@ -29,6 +29,7 @@ import { Empty } from "./ui";
 function Guard({ admin, children }) {
   const { user } = useStore();
   const loc = useLocation();
+  useMeta(admin ? "لوحة الإدارة | زون ترند" : "حسابي | زون ترند", "", true);
   if (!user)
     return <Navigate replace to="/login" state={{ from: loc.pathname }} />;
   if (admin && user.role !== "ADMIN")
@@ -43,6 +44,15 @@ export const pages = {
   returns: "الاستبدال والاسترجاع",
   privacy: "الخصوصية",
   terms: "الشروط",
+  faq: "الأسئلة الشائعة",
+};
+const fallback = {
+  about: "زون ترند علامة أزياء أردنية ناشئة تقدّم تصاميم مختارة بعناية تجمع بين البساطة والهوية العصرية. رؤيتنا أن يشعر كل عميل بالثقة في إطلالته، ورسالتنا تقديم تجربة تسوق واضحة ومحترمة من الاختيار حتى الاستلام. قيمنا: جودة الاختيار، وضوح المعلومات، واحترام العميل.\n\nZone Trend — أسلوبك، هويتك.",
+  shipping: "خدمة التوصيل داخل الأردن متاحة للمحافظات المفعّلة من الإدارة. تظهر رسوم التوصيل والمدة التقديرية للمحافظة المختارة أثناء إتمام الطلب قبل التأكيد. لأي تفاصيل إضافية حول منطقة معينة، تواصل معنا قبل الطلب.",
+  returns: "نحرص على رضاك. سياسة الاستبدال والاسترجاع تُطبق وفق الشروط المعتمدة والمعلنة من المتجر وحسب حالة المنتج والطلب. للتنسيق، تواصل معنا مع رقم الطلب وسنوضح الخطوات المتاحة.",
+  privacy: "نستخدم بياناتك (مثل الاسم، معلومات التواصل، عنوان التوصيل، وتفاصيل الطلب) فقط لتنفيذ الطلبات والتواصل بشأنها وتحسين الخدمة. لا نبيع بياناتك الشخصية. تتم معالجة الدخول عبر Google وفق إعدادات Firebase المعتمدة في المتجر. لطلب الاستفسار أو تحديث البيانات، تواصل معنا عبر البريد الرسمي.",
+  terms: "باستخدامك متجر زون ترند فإنك توافق على الشروط المعتمدة. الأسعار بالدينار الأردني، وتأكيد الطلب يخضع لتوفر المخزون ومراجعة البيانات. الدفع عند الاستلام متاح حسب الإعداد المعتمد. تبقى حقوق المستهلك محفوظة وفق القوانين الأردنية النافذة.",
+  contact: "يسعدنا تواصلك مع فريق زون ترند للاستفسار عن الطلبات أو المنتجات.",
 };
 function App() {
   const { user, pending, cart, logout, likes, mini, showMini, settings } =
@@ -192,40 +202,34 @@ function App() {
               <Route
                 key={k}
                 path={"/" + k}
-                element={
-                  <section className="panel max-w-3xl mx-auto whitespace-pre-line">
-                    <h2>{v}</h2>
-                    <p>{settings[k] || "المحتوى قيد الإعداد"}</p>
-                    {k === "contact" && <Contacts />}
-                  </section>
-                }
+                element={<InfoPage pageKey={k} title={v} />}
               />
             ))}
             <Route
               path="/"
-              element={<Home facets={state.data} categories={categories} />}
+              element={<MetaPage title={(settings.name || "زون ترند") + " | متجر أزياء أردني"} description="زون ترند متجر أزياء أردني ناشئ. تسوق قطع مختارة بعناية."><Home facets={state.data} categories={categories} /></MetaPage>}
             />
             <Route path="/products/:id" element={<Details key={pathname} />} />
-            <Route path="/favorites" element={<Favorites />} />
-            <Route path="/cart" element={<Cart />} />
+            <Route path="/favorites" element={<MetaPage title="المفضلة | زون ترند" noindex><Favorites /></MetaPage>} />
+            <Route path="/cart" element={<MetaPage title="السلة | زون ترند" noindex><Cart /></MetaPage>} />
             <Route
               path="/checkout"
               element={
                 <Guard>
-                  <Cart checkout />
+                  <MetaPage title="إتمام الطلب | زون ترند" noindex><Cart checkout /></MetaPage>
                 </Guard>
               }
             />
-            <Route path="/login" element={<Auth key="login" />} />
+            <Route path="/login" element={<MetaPage title="تسجيل الدخول | زون ترند" noindex><Auth key="login" /></MetaPage>} />
             <Route
               path="/register"
-              element={<Auth key="register" register />}
+              element={<MetaPage title="إنشاء حساب | زون ترند" noindex><Auth key="register" register /></MetaPage>}
             />
             <Route
               path="/orders"
               element={
                 <Guard>
-                  <Orders />
+                  <MetaPage title="طلباتي | زون ترند" noindex><Orders /></MetaPage>
                 </Guard>
               }
             />
@@ -239,7 +243,7 @@ function App() {
             />
             <Route
               path="*"
-              element={<Empty title="404 · الصفحة غير موجودة" />}
+              element={<NotFoundPage />}
             />
           </Routes>
         </Suspense>
@@ -273,10 +277,11 @@ createRoot(document.getElementById("root")).render(
 
 function Contacts() {
   const { settings: s } = useStore();
+  const email = s.email || "trendzne6@gmail.com";
   return (
-    <div className="flex flex-wrap gap-3 py-4">
+    <div className="flex flex-wrap gap-3 py-4 text-sm">
       {s.phone && <a href={"tel:" + s.phone}>{s.phone}</a>}
-      {s.email && <a href={"mailto:" + s.email}>{s.email}</a>}
+      <a href={"mailto:" + email}>{email}</a>
       {s.whatsapp && (
         <a href={"https://wa.me/" + s.whatsapp.replace("+", "")}>واتساب</a>
       )}
@@ -288,6 +293,143 @@ function Contacts() {
             </a>
           ),
       )}
+    </div>
+  );
+}
+
+function useMeta(title, description, noindex = false) {
+  useEffect(() => {
+    document.title = title;
+    const set = (name, content, attr = "name") => {
+      let el = document.head.querySelector(`meta[${attr}="${name}"]`);
+      if (!el) { el = document.createElement("meta"); el.setAttribute(attr, name); document.head.appendChild(el); }
+      el.setAttribute("content", content);
+    };
+    if (description) { set("description", description); set("og:description", description, "property"); }
+    set("og:title", title, "property");
+    set("robots", noindex ? "noindex,nofollow" : "index,follow");
+  }, [title, description, noindex]);
+}
+
+function MetaPage({ title, description="", noindex=false, children }) {
+  useMeta(title, description, noindex);
+  return children;
+}
+
+function NotFoundPage() {
+  useMeta("الصفحة غير موجودة | زون ترند", "الصفحة المطلوبة غير موجودة.", true);
+  return (
+    <section className="panel max-w-2xl mx-auto text-center space-y-4">
+      <p className="text-sm text-stone-500">404</p>
+      <h2>الصفحة غير موجودة</h2>
+      <p>الرابط الذي فتحته غير متاح. يمكنك العودة للمتجر أو التواصل معنا.</p>
+      <div className="flex gap-4 justify-center">
+        <Link className="btn inline-flex" to="/">العودة للمتجر</Link>
+        <Link className="underline py-3" to="/contact">تواصل معنا</Link>
+      </div>
+    </section>
+  );
+}
+
+function InfoPage({ pageKey, title }) {
+  const { settings } = useStore();
+  const name = settings.name || "زون ترند";
+  const desc = {
+    about: "تعرف على زون ترند، علامة أزياء أردنية ناشئة.",
+    contact: "تواصل مع فريق زون ترند.",
+    shipping: "معلومات التوصيل داخل الأردن.",
+    returns: "سياسة الاستبدال والاسترجاع.",
+    privacy: "سياسة الخصوصية وحماية البيانات.",
+    terms: "شروط استخدام متجر زون ترند.",
+    faq: "أسئلة شائعة حول الطلبات والتوصيل.",
+  }[pageKey];
+  useMeta(`${title} | ${name}`, desc);
+  const body = settings[pageKey] || fallback[pageKey] || "";
+  return (
+    <section className="panel max-w-3xl mx-auto space-y-5">
+      <p className="text-sm text-stone-500"><Link to="/">الرئيسية</Link> / {title}</p>
+      <h2>{title}</h2>
+      {pageKey === "about" && (
+        <div className="space-y-4 whitespace-pre-line">
+          <p>{body}</p>
+          <div className="grid sm:grid-cols-3 gap-3">
+            {["جودة الاختيار","وضوح التجربة","احترام العميل"].map((v)=> <div key={v} className="border border-stone-200 rounded-xl p-4 text-center font-medium">{v}</div>)}
+          </div>
+          <div className="flex gap-4 flex-wrap">
+            <Link className="btn inline-flex" to="/">تسوق الآن</Link>
+            <Link className="underline py-3" to="/contact">تواصل معنا</Link>
+          </div>
+        </div>
+      )}
+      {pageKey === "contact" && <ContactPage body={body} />}
+      {pageKey === "faq" && <FaqPage items={Array.isArray(settings.faq) && settings.faq.length ? settings.faq : [
+        {q:"كيف أؤكد الطلب؟",a:"اختر المنتج والمقاس، ثم أكمل بيانات التوصيل وأكد الطلب. سيظهر لك رقم الطلب بعد التأكيد."},
+        {q:"ما طرق الدفع المتاحة؟",a:"الدفع عند الاستلام متاح حسب الإعداد المعتمد في المتجر."},
+        {q:"كيف أعرف رسوم التوصيل؟",a:"تظهر رسوم التوصيل والمدة التقديرية حسب المحافظة المختارة أثناء إتمام الطلب قبل التأكيد."},
+        {q:"كيف أتواصل بخصوص طلب؟",a:"استخدم نموذج التواصل وأضف رقم الطلب إن وجد، أو راسلنا على البريد الرسمي."},
+      ]} />}
+      {!["about","contact","faq"].includes(pageKey) && <p className="whitespace-pre-line leading-8">{body}</p>}
+      {pageKey !== "contact" && <Contacts />}
+    </section>
+  );
+}
+
+function ContactPage({ body }) {
+  const { settings, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const email = settings.email || "trendzne6@gmail.com";
+  async function submit(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    if (data.orderNumber) data.orderNumber = Number(data.orderNumber); else delete data.orderNumber;
+    if (!data.phone) delete data.phone;
+    setBusy(true);
+    try {
+      await api.post("/contact", data);
+      form.reset();
+      setSent(true);
+      toast("تم استلام رسالتك");
+    } catch (err) {
+      toast(err.response?.data?.error || "تعذر إرسال الرسالة");
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="space-y-6">
+      <p className="whitespace-pre-line leading-8">{body}</p>
+      <div className="border border-stone-200 rounded-xl p-4 space-y-2">
+        <div>البريد الرسمي: <a className="underline" href={"mailto:"+email}>{email}</a></div>
+        {settings.phone && <div>الهاتف: <a className="underline" href={"tel:"+settings.phone}>{settings.phone}</a></div>}
+        {settings.whatsapp && <div>واتساب: <a className="underline" href={"https://wa.me/"+settings.whatsapp.replace("+","")}>{settings.whatsapp}</a></div>}
+        <a className="btn inline-flex mt-2" href={"mailto:"+email}>إرسال بريد</a>
+      </div>
+      <form className="space-y-4" onSubmit={submit}>
+        <h3 className="text-lg font-semibold">أرسل رسالة</h3>
+        {sent && <div className="bg-green-50 text-green-800 p-4 rounded-lg">تم استلام رسالتك وسنتواصل معك عبر البريد.</div>}
+        <div className="grid sm:grid-cols-2 gap-4">
+          <label>الاسم<input name="name" required maxLength="100" /></label>
+          <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" required /></label>
+          <label>الهاتف (اختياري)<input name="phone" dir="ltr" maxLength="30" /></label>
+          <label>رقم الطلب (اختياري)<input name="orderNumber" type="number" min="1" /></label>
+        </div>
+        <label>الموضوع<input name="subject" required maxLength="120" /></label>
+        <label>الرسالة<textarea name="body" required maxLength="5000" rows="5" /></label>
+        <button className="btn" disabled={busy}>{busy ? "جار الإرسال…" : "إرسال الرسالة"}</button>
+      </form>
+    </div>
+  );
+}
+
+function FaqPage({ items }) {
+  return (
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <details key={i} className="border border-stone-200 rounded-xl p-4 bg-white">
+          <summary className="cursor-pointer font-medium">{item.q}</summary>
+          <p className="mt-3 text-stone-700 leading-8 whitespace-pre-line">{item.a}</p>
+        </details>
+      ))}
     </div>
   );
 }

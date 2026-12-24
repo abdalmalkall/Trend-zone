@@ -3,6 +3,7 @@ import { media } from "./media.js";
 import { db } from "./db.js";
 import { env } from "./config.js";
 import helmet from "helmet";
+import compression from "compression";
 import { rateLimit } from "express-rate-limit";
 import { fileURLToPath } from "node:url";
 import express from "express";
@@ -15,7 +16,9 @@ import { errors } from "./http.js";
 export const app = express();
 app.disable("x-powered-by");
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+app.use(compression());
 app.use(cors({ origin: env.CLIENT_URL }));
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use(
   "/api/auth",
   rateLimit({
@@ -58,6 +61,10 @@ app.use(
     windowMs: 60000,
     message: { error: "انتظر دقيقة قبل إعادة المحاولة" },
   }),
+);
+app.use(
+  "/api/contact",
+  rateLimit({ windowMs: 60000, limit: 10, message: { error: "انتظر قبل إرسال رسالة أخرى" } }),
 );
 app.use(media);
 app.use(express.json({ limit: "100kb" }));

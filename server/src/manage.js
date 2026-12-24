@@ -9,6 +9,7 @@ import { line, delivery, mobile, fils } from "./purchase.js";
 export const manage = Router();
 const text = z.string().trim().max(5000);
 const link = image.or(z.literal(""));
+const faqItem = z.object({ q: field(200), a: z.string().trim().max(2000).min(1) }).strict();
 const settings = z
   .object({
     name: field(80),
@@ -26,6 +27,7 @@ const settings = z
     returns: text,
     privacy: text,
     terms: text,
+    faq: z.array(faqItem).max(50),
     headline: text,
     banners: z.array(link).max(8),
     categories: z.array(field(80)).max(100),
@@ -39,6 +41,21 @@ manage.get("/store", async (req, res) =>
     zones: await db.shippingZone.findMany({ where: { isActive: true } }),
   }),
 );
+manage.post("/contact", async (req, res) => {
+  const data = z
+    .object({
+      name: field(100),
+      email: field(254).email().toLowerCase(),
+      phone: z.string().trim().max(30).optional().default(""),
+      subject: field(120),
+      body: field(5000),
+      orderNumber: z.number().int().positive().max(2147483647).optional(),
+    })
+    .strict()
+    .parse(req.body);
+  const row = await db.contactMessage.create({ data: { ...data, phone: data.phone || null } });
+  res.status(201).json({ id: row.id });
+});
 manage.use("/account", protect);
 const basket = z
   .object({ cart: z.array(line).max(100), likes: z.array(id).max(1000) })
@@ -233,6 +250,13 @@ manage.patch("/admin/customers/:id", async (req, res) => {
 manage.get("/admin/logs", async (req, res) =>
   res.json(await db.audit.findMany({ orderBy: { id: "desc" }, take: 500 })),
 );
+manage.get("/admin/messages", async (req, res) =>
+  res.json(await db.contactMessage.findMany({ orderBy: { id: "desc" }, take: 500 })),
+);
+manage.patch("/admin/messages/:id", async (req, res) => {
+  const state = z.enum(["NEW","READ","REPLIED","CLOSED"]).parse(req.body?.state);
+  res.json(await db.contactMessage.update({ where: { id: paramId.parse(req.params.id) }, data: { state } }));
+});
 manage.get("/admin/stats", async (req, res) => {
   const [products, customers, orders, top] = await db.$transaction([
     db.product.findMany({
