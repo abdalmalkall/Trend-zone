@@ -1,0 +1,239 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Provider {
+  LOCAL
+  GOOGLE
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum Status {
+  CONFIRMED
+  PROCESSING
+  DELIVERED
+  PENDING
+  PAID
+  SHIPPED
+  RETURNED
+  CANCELLED
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  name         String
+  email        String           @unique
+  password     String?
+  authProvider Provider         @default(LOCAL)
+  firebaseUid  String?          @unique
+  avatarUrl    String?
+  role         Role             @default(CUSTOMER)
+  createdAt    DateTime         @default(now())
+  orders       Order[]
+  active       Boolean          @default(true)
+  version      Int              @default(0)
+  basket       Json?
+  addresses    Json?
+  verifiedAt   DateTime?
+  tokens       AccountToken[]
+  messages     ContactMessage[]
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String
+  price       Float
+  stock       Int
+  category    String
+  imageUrl    String
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+
+  variants      ProductVariant[]
+  gallery       Json?
+  featured      Boolean          @default(false)
+  originalPrice Float?
+  material      String?
+  care          String?
+  sizeGuide     String?
+
+  shortDescription String?
+  subcategory      String?
+  gender           String?
+  brand            String?
+  sku              String?   @unique
+  archived         Boolean   @default(false)
+  isNew            Boolean   @default(false)
+  altText          String?
+  updatedAt        DateTime? @updatedAt
+  priceFils        Int?
+
+  @@index([archived, gender, id])
+  @@index([category])
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  userId          Int
+  total           Float
+  requestKey      String?     @unique
+  status          Status      @default(PENDING)
+  shippingAddress String
+  phone           String
+  createdAt       DateTime    @default(now())
+  user            User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+
+  delivery       Json?
+  paymentMethod  String  @default("COD")
+  paymentStatus  String  @default("UNPAID")
+  subtotal       Float   @default(0)
+  discountAmount Float   @default(0)
+  shippingFee    Float   @default(0)
+  couponId       Int?
+  couponCode     String?
+  coupon         Coupon? @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  fingerprint    String?
+
+  history       OrderEvent[]
+  acceptedAt    DateTime?
+  policyVersion String?
+  totalFils     BigInt?
+  subtotalFils  BigInt?
+  shippingFils  Int?
+  discountFils  BigInt?
+
+  @@index([status, createdAt])
+  @@index([couponId, userId])
+  @@index([userId, id])
+}
+
+model OrderItem {
+  id              Int     @id @default(autoincrement())
+  orderId         Int
+  productId       Int
+  quantity        Int
+  priceAtPurchase Float
+  order           Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product         Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  variantId            Int?
+  variant              ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  unitFils             Int?
+  selectedSize         String?
+  selectedColor        String?
+  skuSnapshot          String?
+  productTitleSnapshot String?
+  productImageSnapshot String?
+
+  @@unique([orderId, productId, variantId])
+  @@index([productId])
+}
+
+model ProductVariant {
+  id            Int         @id @default(autoincrement())
+  productId     Int
+  product       Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  items         OrderItem[]
+  size          String
+  color         String
+  colorHex      String
+  sku           String      @unique
+  stock         Int
+  priceOverride Float?
+  imageUrl      String?
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([productId, size, color])
+}
+
+model ShippingZone {
+  id                    Int     @id @default(autoincrement())
+  governorate           String  @unique
+  deliveryFee           Float?
+  estimatedDelivery     String  @default("")
+  isActive              Boolean @default(false)
+  areas                 Json?
+  freeShippingThreshold Float?
+}
+
+model Coupon {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique
+  productIds Json?
+  categories Json?
+  kind       String
+  value      Float
+  minimum    Float     @default(0)
+  maximum    Float?
+  starts     DateTime?
+  ends       DateTime?
+  totalLimit Int?
+  userLimit  Int?
+  active     Boolean   @default(true)
+  orders     Order[]
+}
+
+model Setting {
+  id        Int       @id
+  updatedAt DateTime? @updatedAt
+  content   Json
+}
+
+model Audit {
+  id        Int      @id @default(autoincrement())
+  actor     Int
+  action    String
+  createdAt DateTime @default(now())
+}
+
+model OrderEvent {
+  id        Int       @id @default(autoincrement())
+  orderId   Int
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    String
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@index([orderId, id])
+}
+
+model ContactMessage {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name        String
+  email       String
+  phone       String?
+  subject     String
+  body        String
+  orderNumber Int?
+  state       String   @default("NEW")
+  createdAt   DateTime @default(now())
+
+  @@index([state, id])
+}
+
+model AccountToken {
+  id      Int      @id @default(autoincrement())
+  userId  Int
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest  String   @unique
+  purpose String
+  expires DateTime
+  version Int
+
+  @@index([userId, purpose])
+}

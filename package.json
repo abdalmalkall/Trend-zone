@@ -1,0 +1,30 @@
+{
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
+  },
+  "name": "zone-trend",
+  "private": true,
+  "scripts": {
+    "setup": "npm ci && npm ci --prefix client && npm ci --prefix server && npm run setup --prefix server && npm run db:migrate && npm run db:seed",
+    "dev": "concurrently -k \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "db:migrate": "npm run db --prefix server",
+    "db:seed": "npm run seed --prefix server",
+    "db:studio": "npm run studio --prefix server",
+    "build": "npm run build --prefix client",
+    "test": "node server/test.mjs",
+    "lint": "eslint client/src server/src server/*.mjs server/prisma/seed.js",
+    "firebase:check": "node server/check.mjs",
+    "backup": "bash scripts/backup.sh",
+    "test:e2e": "npm test",
+    "verify": "npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  }
+}
