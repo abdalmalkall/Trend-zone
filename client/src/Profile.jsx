@@ -52,6 +52,9 @@ export default function Profile() {
           </Link>
         ))}
         <Link to="/favorites">المفضلة</Link>
+        {user?.role === "ADMIN" && (
+          <Link to="/admin" className="text-[#c14524] font-semibold">لوحة الإدارة</Link>
+        )}
         <button onClick={logout}>تسجيل الخروج</button>
       </aside>
       <section key={path}>

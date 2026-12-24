@@ -118,7 +118,13 @@ function App() {
               </Link>
             ))}
           </nav>
-          <div className="flex gap-4 sm:gap-6 items-center relative">
+          <div className="flex gap-3 sm:gap-5 items-center relative">
+            {user?.role === "ADMIN" && (
+              <Link to="/admin" className="hidden md:inline-flex items-center gap-2 border border-stone-300 rounded-full px-3 py-2 text-sm font-medium hover:border-[#c14524] hover:text-[#c14524]">
+                <Settings size={16} />
+                لوحة الإدارة
+              </Link>
+            )}
             <Link
               aria-label="السلة"
               onClick={(e) => {
@@ -168,9 +174,9 @@ function App() {
                   طلباتي
                 </Link>
                 {user.role === "ADMIN" && (
-                  <Link to="/admin" onClick={() => set(false)}>
+                  <Link to="/admin" onClick={() => set(false)} className="text-[#c14524] font-semibold">
                     <Settings />
-                    لوحة التحكم
+                    لوحة الإدارة
                   </Link>
                 )}
                 <button
